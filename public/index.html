@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Critique Quest</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖍️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FBF4E4; --ink:#28223F; --coral:#FF5A5F; --teal:#0FA3A0;
+  --sun:#FFC93C; --lilac:#B7A6F5; --card:#FFFDF6;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:Fredoka,sans-serif;color:var(--ink);background:var(--paper);
+  background-image:radial-gradient(rgba(40,34,63,.16) 1.2px,transparent 1.2px);
+  background-size:26px 26px;
+}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+
+/* ---------- top bar ---------- */
+#bar{
+  position:fixed;inset:14px 14px auto 14px;z-index:50;display:flex;align-items:center;gap:14px;
+  background:var(--card);border:3px solid var(--ink);border-radius:16px;padding:10px 16px;
+  box-shadow:5px 5px 0 var(--ink);
+}
+#bar .logo{font-weight:700;font-size:20px;letter-spacing:.3px;white-space:nowrap}
+#bar .logo em{font-style:normal;color:var(--coral)}
+#stages{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap}
+.chip{
+  font-size:12.5px;font-weight:600;padding:4px 11px;border-radius:99px;border:2px solid var(--ink);
+  background:transparent;opacity:.45;transition:.25s;white-space:nowrap
+}
+.chip.on{opacity:1;background:var(--sun);box-shadow:2px 2px 0 var(--ink);transform:rotate(-2deg)}
+.chip.done{opacity:.85;background:var(--teal);color:#fff}
+#who{font-family:Caveat,cursive;font-size:21px;font-weight:700;color:var(--teal);white-space:nowrap}
+#reset{border:2px solid var(--ink);background:transparent;border-radius:10px;padding:4px 10px;font-size:12px;font-weight:600}
+#reset:hover{background:var(--coral);color:#fff}
+
+/* ---------- canvas ---------- */
+#canvas{position:fixed;inset:0;cursor:grab;touch-action:none}
+#canvas.panning{cursor:grabbing}
+#world{position:absolute;top:0;left:0;transform-origin:0 0;will-change:transform}
+#world.glide{transition:transform .7s cubic-bezier(.22,1,.3,1)}
+
+.frame{
+  position:absolute;width:560px;background:var(--card);border:3px solid var(--ink);
+  border-radius:20px;box-shadow:8px 8px 0 rgba(40,34,63,.9);padding:20px 22px 24px;
+}
+.frame h2{font-weight:700;font-size:24px;display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.frame .step{
+  font-family:Caveat,cursive;font-size:19px;color:var(--coral);font-weight:700;
+  transform:rotate(-3deg);display:inline-block
+}
+.frame .sub{font-size:14px;opacity:.75;margin-bottom:14px}
+.frame.locked{opacity:.45;filter:saturate(.4)}
+.frame .body{min-height:60px}
+
+.tape{position:absolute;top:-14px;left:50%;width:110px;height:26px;transform:translateX(-50%) rotate(-3deg);
+  background:var(--sun);opacity:.85;border:2px solid var(--ink);border-radius:3px}
+
+.big{
+  width:100%;padding:13px;border-radius:14px;border:3px solid var(--ink);font-size:16px;font-weight:600;
+  background:var(--coral);color:#fff;box-shadow:4px 4px 0 var(--ink);transition:.12s
+}
+.big:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+.big:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.big.teal{background:var(--teal)} .big.sun{background:var(--sun);color:var(--ink)}
+.big:disabled{opacity:.5;pointer-events:none}
+
+.pinboard{position:relative;border:3px solid var(--ink);border-radius:12px;overflow:hidden;cursor:crosshair;background:#fff}
+.pinboard img{display:block;width:100%;pointer-events:none}
+.pinboard.sketch img{filter:grayscale(1) contrast(1.5) brightness(1.05)}
+.pin{
+  position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50% 50% 50% 4px;
+  background:var(--sun);border:2.5px solid var(--ink);display:grid;place-items:center;
+  font-weight:700;font-size:12px;transform:rotate(-45deg);z-index:2
+}
+.pin span{transform:rotate(45deg)}
+.pin:hover::after{
+  content:attr(data-tip);position:absolute;left:26px;top:-8px;transform:rotate(45deg);
+  font-family:Caveat,cursive;font-size:17px;font-weight:700;background:var(--ink);color:var(--sun);
+  padding:4px 12px;border-radius:10px;white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis;z-index:9
+}
+.hint{font-family:Caveat,cursive;font-size:20px;color:var(--teal);text-align:center;margin-top:10px;transform:rotate(-1deg)}
+
+.tabs{display:flex;gap:8px;margin-top:14px}
+.tabbtn{border:2.5px solid var(--ink);background:transparent;border-radius:99px;padding:5px 14px;font-weight:600;font-size:13px;opacity:.55;transition:.15s}
+.tabbtn.on{background:var(--ink);color:var(--sun);opacity:1;transform:rotate(-1.5deg);box-shadow:2px 2px 0 rgba(40,34,63,.4)}
+
+.note{
+  font-family:Caveat,cursive;font-size:20px;font-weight:600;line-height:1.15;background:var(--sun);
+  border:2.5px solid var(--ink);border-radius:4px;padding:10px 12px;box-shadow:3px 3px 0 rgba(40,34,63,.5)
+}
+.note b{display:block;font-size:15px;color:var(--coral)}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.notes .note:nth-child(odd){transform:rotate(-2deg)} .notes .note:nth-child(even){transform:rotate(1.6deg);background:var(--lilac)}
+
+.challenge{
+  display:flex;gap:12px;align-items:flex-start;background:#fff;border:3px solid var(--ink);border-radius:14px;
+  padding:12px 14px;margin-bottom:10px;font-weight:500;box-shadow:4px 4px 0 rgba(40,34,63,.25)
+}
+.challenge .n{
+  flex:none;width:30px;height:30px;border-radius:50%;background:var(--teal);color:#fff;
+  display:grid;place-items:center;font-weight:700;transform:rotate(-6deg)
+}
+
+.sol{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:12px 14px;margin-bottom:10px;display:flex;gap:12px;align-items:center}
+.sol.win{background:var(--sun);transform:rotate(-1.5deg);box-shadow:5px 5px 0 var(--ink)}
+.sol .txt{flex:1;font-weight:500}.sol .by{font-family:Caveat,cursive;font-size:17px;color:var(--teal);font-weight:700}
+.vote{
+  flex:none;border:2.5px solid var(--ink);background:var(--card);border-radius:12px;padding:6px 12px;
+  font-weight:700;font-size:15px;transition:.12s
+}
+.vote.mine{background:var(--coral);color:#fff}
+.vote:hover{transform:scale(1.08) rotate(-3deg)}
+
+.spin{display:flex;flex-direction:column;align-items:center;gap:12px;padding:26px 0}
+.spin .crayon{font-size:44px;animation:scribble 1s infinite ease-in-out}
+@keyframes scribble{0%,100%{transform:rotate(-14deg) translateX(-8px)}50%{transform:rotate(10deg) translateX(8px)}}
+.spin p{font-family:Caveat,cursive;font-size:22px;color:var(--coral);font-weight:700}
+
+/* ---------- composer / name gate ---------- */
+#composer{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:60;display:none;gap:10px;
+  background:var(--ink);padding:12px;border-radius:18px;box-shadow:6px 6px 0 rgba(40,34,63,.35);width:min(560px,92vw)
+}
+#composer.show{display:flex}
+#composer input{flex:1;border:none;border-radius:10px;padding:12px 14px;font-size:15px;outline:3px solid transparent}
+#composer input:focus{outline-color:var(--sun)}
+#composer button{border:none;border-radius:10px;padding:0 18px;font-weight:700;font-size:15px;background:var(--sun)}
+#gate{position:fixed;inset:0;background:rgba(40,34,63,.55);z-index:100;display:grid;place-items:center}
+#gate .card{background:var(--card);border:3px solid var(--ink);border-radius:22px;padding:36px 40px;box-shadow:10px 10px 0 var(--ink);text-align:center;transform:rotate(-1deg)}
+#gate h1{font-size:34px;margin-bottom:4px}#gate h1 em{font-style:normal;color:var(--coral)}
+#gate p{font-family:Caveat,cursive;font-size:22px;color:var(--teal);margin-bottom:18px}
+#gate input{border:3px solid var(--ink);border-radius:12px;padding:12px 16px;font-size:17px;width:240px;text-align:center}
+#gate button{display:block;margin:14px auto 0;padding:11px 30px;border-radius:12px;border:3px solid var(--ink);background:var(--sun);font-weight:700;font-size:16px;box-shadow:4px 4px 0 var(--ink)}
+
+#err{position:fixed;bottom:18px;right:18px;z-index:70;background:var(--coral);color:#fff;border:3px solid var(--ink);
+  border-radius:12px;padding:10px 14px;font-size:13px;max-width:340px;display:none}
+.confetti{position:fixed;top:-40px;z-index:90;font-size:24px;animation:fall linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+input[type=file]{display:none}
+.filebtn{display:block;text-align:center}
+</style>
+</head>
+<body>
+
+<div id="bar">
+  <div class="logo">🖍️ Critique <em>Quest</em></div>
+  <div id="stages"></div>
+  <span id="who"></span>
+  <button id="reset" onclick="if(confirm('Wipe the whole quest?'))api('reset',{})">restart</button>
+</div>
+
+<div id="canvas"><div id="world">
+  <div class="frame" id="f-upload"    style="left:0px;top:60px;transform:rotate(-.6deg)"></div>
+  <div class="frame" id="f-mockup"    style="left:680px;top:20px;width:620px;transform:rotate(.5deg)"></div>
+  <div class="frame" id="f-challenges"style="left:1430px;top:70px;transform:rotate(-.8deg)"></div>
+  <div class="frame" id="f-reveal"    style="left:2120px;top:10px;width:640px;transform:rotate(.6deg)"></div>
+  <div class="frame" id="f-final"     style="left:2900px;top:90px;transform:rotate(-1deg)"></div>
+</div></div>
+
+<div id="composer">
+  <input id="c-text" placeholder="" onkeydown="if(event.key==='Enter')sendComposer();if(event.key==='Escape')hideComposer()">
+  <button onclick="sendComposer()">Post it!</button>
+  <button style="background:#fff" onclick="hideComposer()">✕</button>
+</div>
+
+<div id="gate"><div class="card">
+  <h1>🖍️ Critique <em>Quest</em></h1>
+  <p>an icebreaker canvas for braver design critique</p>
+  <input id="g-name" placeholder="Your name" maxlength="20" onkeydown="if(event.key==='Enter')enter()">
+  <button onclick="enter()">Jump on the canvas →</button>
+</div></div>
+
+<div id="err"></div>
+
+<script>
+const $=q=>document.querySelector(q)
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+let S=null, rev=-1, lastStage=null
+let me=localStorage.getItem('cq-name')||''
+
+/* ---------- name gate ---------- */
+if(me){$('#gate').style.display='none';$('#who').textContent='✎ '+me}
+function enter(){
+  me=($('#g-name').value.trim()||'anon').slice(0,20)
+  localStorage.setItem('cq-name',me)
+  $('#gate').style.display='none';$('#who').textContent='✎ '+me
+}
+
+/* ---------- api + polling ---------- */
+async function api(path,body){
+  const r=await fetch('/api/'+path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{})
+  const j=await r.json()
+  if(j.error){toastErr(j.error);throw new Error(j.error)}
+  sync();return j
+}
+function toastErr(m){const e=$('#err');e.textContent='⚠️ '+m;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',6000)}
+async function sync(){
+  try{
+    const s=await(await fetch('/api/state')).json()
+    if(s.rev===rev&&s.stage===lastStage)return
+    rev=s.rev;S=s;render()
+    if(s.stage!==lastStage){const first=lastStage===null;lastStage=s.stage;flyTo(s.stage,first);if(s.stage==='done')confetti()}
+  }catch(e){}
+}
+setInterval(sync,1200);sync()
+
+/* ---------- pan / zoom (lifted from foldo's canvas feel) ---------- */
+const world=$('#world'),cv=$('#canvas')
+let vx=60,vy=80,vs=.85
+const apply=()=>world.style.transform=`translate(${vx}px,${vy}px) scale(${vs})`
+apply()
+cv.addEventListener('pointerdown',e=>{
+  if(e.target.closest('button,input,.pinboard,label'))return
+  cv.classList.add('panning');world.classList.remove('glide')
+  const sx=e.clientX-vx,sy=e.clientY-vy
+  const mv=e2=>{vx=e2.clientX-sx;vy=e2.clientY-sy;apply()}
+  const up=()=>{cv.classList.remove('panning');removeEventListener('pointermove',mv);removeEventListener('pointerup',up)}
+  addEventListener('pointermove',mv);addEventListener('pointerup',up)
+})
+cv.addEventListener('wheel',e=>{
+  e.preventDefault();world.classList.remove('glide')
+  const f=Math.exp(-e.deltaY*.0015),ns=Math.min(2,Math.max(.2,vs*f))
+  vx=e.clientX-(e.clientX-vx)*(ns/vs);vy=e.clientY-(e.clientY-vy)*(ns/vs);vs=ns;apply()
+},{passive:false})
+const FRAME_X={upload:0,generating:680,critique:680,summarizing:1430,challenges:1430,vote:2120,done:2900}
+function flyTo(stage,instant){
+  const fx=FRAME_X[stage]??0
+  vs=.8;vx=innerWidth/2-(fx+310)*vs;vy=110
+  if(!instant)world.classList.add('glide')
+  apply()
+}
+
+/* ---------- composer ---------- */
+let composerMode=null,pinAt=null
+function showComposer(mode,placeholder){composerMode=mode;$('#c-text').value='';$('#c-text').placeholder=placeholder;$('#composer').classList.add('show');$('#c-text').focus()}
+function hideComposer(){$('#composer').classList.remove('show');composerMode=null}
+async function sendComposer(){
+  const text=$('#c-text').value.trim();if(!text)return
+  if(composerMode==='comment')await api('comment',{author:me,text,x:pinAt.x,y:pinAt.y})
+  if(composerMode==='solution')await api('solution',{author:me,text})
+  hideComposer()
+}
+function pinClick(e){
+  if(S.stage!=='critique')return
+  const r=e.currentTarget.getBoundingClientRect()
+  pinAt={x:(e.clientX-r.left)/r.width*100,y:(e.clientY-r.top)/r.height*100}
+  showComposer('comment','First reaction? Be honest, it’s a sketch! 🙈')
+}
+
+/* ---------- upload ---------- */
+function pickFile(inp){
+  const f=inp.files[0];if(!f)return
+  const img=new Image()
+  img.onload=()=>{
+    const k=Math.min(1,1024/Math.max(img.width,img.height))
+    const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height)
+    api('upload',{image:c.toDataURL('image/png')})
+  }
+  img.src=URL.createObjectURL(f)
+}
+
+/* ---------- render ---------- */
+const STAGES=[['upload','1 · Upload'],['critique','2 · Icebreak'],['challenges','3 · Challenges'],['vote','4 · Reveal & Vote'],['done','5 · Victory']]
+const ORDER=['upload','generating','critique','summarizing','challenges','vote','done']
+function render(){
+  const at=ORDER.indexOf(S.stage)
+  $('#stages').innerHTML=STAGES.map(([k,l])=>{
+    const i=ORDER.indexOf(k)
+    return `<span class="chip ${i<=at&&ORDER.indexOf(k)===at||k===S.stage||(k==='critique'&&['generating','critique'].includes(S.stage))||(k==='challenges'&&['summarizing','challenges'].includes(S.stage))?'on':i<at?'done':''}">${l}</span>`
+  }).join('')
+  if(S.error)toastErr(S.error)
+
+  const ct=c=>tab==='raw'?c.text:(c.filtered??c.text+' 🪄…')
+  const pins=S.comments.map(c=>`<div class="pin" style="left:${c.x}%;top:${c.y}%" data-tip="${esc(c.author)}: ${esc(ct(c))}"><span>${esc(c.author[0].toUpperCase())}</span></div>`).join('')
+  const notes=S.comments.map(c=>`<div class="note"><b>${esc(c.author)}</b>${esc(ct(c))}</div>`).join('')
+  const tabs=`<div class="tabs">
+    <button class="tabbtn ${tab==='filtered'?'on':''}" onclick="tab='filtered';render()">✨ Filtered</button>
+    <button class="tabbtn ${tab==='raw'?'on':''}" onclick="tab='raw';render()">🗯️ Raw</button>
+  </div>`
+
+  frame('f-upload','📤','The Secret Upload','Upload a UI screenshot. The team never sees it… yet.',
+    S.stage==='upload'
+      ?`<label class="filebtn"><input type="file" accept="image/*" onchange="pickFile(this)"><span class="big" style="display:block">Choose a UI screenshot</span></label>
+        <p class="hint">it gets redrawn by AI before anyone sees it</p>`
+      :`<div style="text-align:center;font-size:52px;padding:14px">🔒</div><p class="hint">original locked away until the reveal…</p>`,
+    false)
+
+  frame('f-mockup','🎨','The Fun Mockup','Click anywhere on the sketch to drop an icebreaker comment.',
+    S.stage==='generating'
+      ?`<div class="spin"><div class="crayon">🖍️</div><p>the AI is furiously redrawing your UI…</p></div>`
+      :S.mockup
+      ?`<div class="pinboard ${S.mockupIsFallback?'sketch':''}" onclick="pinClick(event)"><img src="${S.mockup}">${pins}</div>
+        ${S.mockupIsFallback?'<p class="hint">⚠️ no OpenAI key — showing a filtered stand-in sketch</p>':''}
+        ${S.comments.length?`<div class="notes">${notes}</div>`:'<p class="hint">no comments yet — click the sketch and break the ice!</p>'}
+        ${S.stage==='critique'?`<button class="big teal" style="margin-top:14px" ${S.comments.length?'':'disabled'} onclick="api('summarize',{})">✨ Distill ${S.comments.length} comment${S.comments.length===1?'':'s'} into challenges</button>`:''}`
+      :`<p class="hint">waiting for an upload…</p>`,
+    ORDER.indexOf(S.stage)<ORDER.indexOf('generating'))
+
+  frame('f-challenges','🧭','Core Challenges','AI-distilled from your icebreaker comments.',
+    S.stage==='summarizing'
+      ?`<div class="spin"><div class="crayon">🤔</div><p>reading the room, finding the themes…</p></div>`
+      :S.challenges.length
+      ?S.challenges.map((c,i)=>`<div class="challenge"><div class="n">${i+1}</div>${esc(c)}</div>`).join('')+
+        (S.stage==='challenges'?`<button class="big" style="margin-top:8px" onclick="api('advance',{to:'vote'})">🔓 Reveal the original UI →</button>`:'')
+      :`<p class="hint">challenges will appear after the icebreaker…</p>`,
+    ORDER.indexOf(S.stage)<ORDER.indexOf('summarizing'))
+
+  const sols=[...S.solutions].sort((a,b)=>b.votes.length-a.votes.length).map(s=>
+    `<div class="sol"><div class="txt">${esc(s.text)}<div class="by">— ${esc(s.author)}</div></div>
+     <button class="vote ${s.votes.includes(me)?'mine':''}" onclick="api('vote',{id:'${s.id}',author:'${esc(me)}'})">👍 ${s.votes.length}</button></div>`).join('')
+  frame('f-reveal','🔓','The Reveal & Solutions','Here’s the real UI. Pitch solutions to the challenges, vote with 👍.',
+    S.original
+      ?`<div class="pinboard" style="cursor:default"><img src="${S.original}"></div>
+        <div style="margin-top:14px">${sols||'<p class="hint">no solutions pitched yet…</p>'}</div>
+        ${S.stage==='vote'?`<button class="big sun" style="margin-top:6px" onclick="showComposer('solution','Pitch a solution to a challenge…')">💡 Propose a solution</button>
+        <button class="big" style="margin-top:10px" ${S.solutions.length?'':'disabled'} onclick="api('winner',{})">👑 Crown the top-voted solution</button>`:''}`
+      :`<p class="hint">the original stays secret until the challenges are set…</p>`,
+    ORDER.indexOf(S.stage)<ORDER.indexOf('vote'))
+
+  const w=S.solutions.find(s=>s.id===S.winner)
+  frame('f-final','🏆','Final Solution','Quest complete!',
+    w?`<div class="sol win"><div class="txt" style="font-size:19px">${esc(w.text)}<div class="by">— ${esc(w.author)}, with ${w.votes.length} vote${w.votes.length===1?'':'s'}</div></div></div>
+       <p class="hint" style="font-size:24px">go build it! 🚀</p>`
+     :`<p class="hint">the crowned solution lands here…</p>`,
+    S.stage!=='done')
+}
+function frame(fid,emoji,title,sub,body,locked){
+  const el=document.getElementById(fid)
+  el.classList.toggle('locked',!!locked)
+  el.innerHTML=`<div class="tape"></div><span class="step">${emoji}</span><h2>${title}</h2><p class="sub">${sub}</p><div class="body">${body}</div>`
+}
+function confetti(){
+  for(let i=0;i<26;i++){
+    const s=document.createElement('div');s.className='confetti'
+    s.textContent=['🎉','⭐','🖍️','💛','🏆'][i%5]
+    s.style.left=(i*3.8+2)+'vw';s.style.animationDuration=(2.2+(i%5)*.5)+'s';s.style.animationDelay=(i%7)*.18+'s'
+    document.body.appendChild(s);setTimeout(()=>s.remove(),6000)
+  }
+}
+</script>
+</body>
+</html>
