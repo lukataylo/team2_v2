@@ -384,7 +384,7 @@ const ROUTES={
       const fd=new FormData()
       fd.append('model','gpt-image-1')
       fd.append('image',new Blob([bin],{type:mime}),'ui.png')
-      fd.append('prompt','Redraw this user interface as a playful, colorful hand-drawn marker sketch on a whiteboard. Keep the exact same layout, sections and elements so it is recognizable, but make it look like a fun cartoon wireframe drawn by an enthusiastic designer.')
+      fd.append('prompt','Redesign this user interface as an alternative product concept. Keep the same content, sections and purpose, but change the visual design: different color palette, typography, spacing and component styling. Output a clean, realistic, high-fidelity software screenshot — no sketchiness, no hand-drawn style.')
       fd.append('size','1024x1024');fd.append('quality','low')
       const j=await oai('images/edits',null,fd)
       S.mockup='data:image/png;base64,'+j.data[0].b64_json;S.mockupIsFallback=false

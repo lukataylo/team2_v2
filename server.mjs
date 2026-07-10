@@ -41,7 +41,7 @@ async function generateMockup() {
     const fd = new FormData()
     fd.append('model', 'gpt-image-1')
     fd.append('image', new Blob([Buffer.from(b64, 'base64')], { type: mime }), mime.includes('png') ? 'ui.png' : 'ui.jpg')
-    fd.append('prompt', 'Redraw this user interface as a playful, colorful hand-drawn marker sketch on a whiteboard. Keep the exact same layout, sections and elements so it is recognizable, but make it look like a fun cartoon wireframe drawn by an enthusiastic designer.')
+    fd.append('prompt', 'Redesign this user interface as an alternative product concept. Keep the same content, sections and purpose, but change the visual design: different color palette, typography, spacing and component styling. Output a clean, realistic, high-fidelity software screenshot — no sketchiness, no hand-drawn style.')
     fd.append('size', '1024x1024')
     fd.append('quality', 'low')
     const r = await fetch('https://api.openai.com/v1/images/edits', {
